@@ -1,0 +1,76 @@
+# Manual API calls. With the VS Code "REST Client" extension (humao.rest-client),
+# click "Send Request" above each block. Run `npm run dev` first.
+# Copy ids from earlier responses into the variables below.
+
+@base = http://localhost:3000
+@studentId = REPLACE_ME
+@alumnusId = REPLACE_ME
+@requestId = REPLACE_ME
+
+### Health check (pings the database)
+GET {{base}}/health
+
+### Create a student
+POST {{base}}/users
+Content-Type: application/json
+
+{
+  "name": "Lucia Rossi",
+  "email": "lucia@example.com",
+  "role": "student",
+  "industry": "Data Science",
+  "graduationYear": 2027
+}
+
+### Create an alumnus
+POST {{base}}/users
+Content-Type: application/json
+
+{
+  "name": "Kofi Mensah",
+  "email": "kofi@example.com",
+  "role": "alumni",
+  "skills": ["Python", "Machine Learning", "Interviewing"],
+  "industry": "Data Science",
+  "graduationYear": 2012,
+  "bio": "ML engineer, happy to review portfolios."
+}
+
+### List alumni (offset pagination)
+GET {{base}}/users?role=alumni&page=1&limit=10
+
+### Create a help request
+POST {{base}}/requests
+Content-Type: application/json
+
+{
+  "studentId": "{{studentId}}",
+  "title": "How do I land my first data science job?",
+  "description": "I'm finishing an economics degree and want to move into data science.",
+  "tags": ["python", "machine learning", "interviewing"],
+  "industry": "data science"
+}
+
+### List open requests (keyset pagination: pass nextCursor as ?cursor=)
+GET {{base}}/requests?status=open&limit=5
+
+### Full-text search
+GET {{base}}/requests?q=career
+
+### One request, with the student joined via $lookup
+GET {{base}}/requests/{{requestId}}
+
+### Suggested mentors (aggregation pipeline)
+GET {{base}}/requests/{{requestId}}/matches?limit=5
+
+### Accept a match (atomic conditional update; run it twice to see the 409)
+PATCH {{base}}/requests/{{requestId}}
+Content-Type: application/json
+
+{ "status": "matched", "matchedAlumniId": "{{alumnusId}}" }
+
+### Close the request
+PATCH {{base}}/requests/{{requestId}}
+Content-Type: application/json
+
+{ "status": "closed" }
